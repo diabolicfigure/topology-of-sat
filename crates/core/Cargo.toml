@@ -1,0 +1,12 @@
+[package]
+name = "tlab-core"
+description = "SAT clause streams (CPython-identical RNG), bitset enumeration, induced cubical complexes, solution-space statistics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

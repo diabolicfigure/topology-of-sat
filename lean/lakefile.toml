@@ -1,0 +1,15 @@
+name = "TopologyLab"
+version = "0.1.0"
+defaultTargets = ["TopologyLab", "tlabverify"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "TopologyLab"
+
+[[lean_exe]]
+name = "tlabverify"
+root = "Main"

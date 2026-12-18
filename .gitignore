@@ -4,3 +4,18 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+update.md
+.claude/
+
+# Rust / Lean build output
+/target/
+/lean/.lake/
+
+# certificate JSON files are large (n12: ~180 MB) and regenerate deterministically
+# with `tlab cert`; manifests and Lean verification reports are kept
+/results/certs/*/*.json
+!/results/certs/*/manifest.json
+!/results/certs/*/lean_verification.json
+
+# live runs and on-demand certificates from the UI
+/results/app/

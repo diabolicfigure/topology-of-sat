@@ -46,10 +46,12 @@ def build_complex(
     """Build the induced cubical complex up to the requested dimension.
 
     max_dim=1: 1-skeleton (enough for β₀ and graph β₁).
-    max_dim=3: 2-faces and 3-cubes (enough for exact cubical β₀, β₁, β₂).
+    max_dim=2: adds 2-faces (enough for exact cubical β₀, β₁: H₁ depends
+               only on ∂₁ and ∂₂).
+    max_dim=3: adds 3-cubes (enough for exact cubical β₀, β₁, β₂).
     """
-    if max_dim not in (1, 3):
-        raise ValueError("max_dim must be 1 or 3")
+    if max_dim not in (1, 2, 3):
+        raise ValueError("max_dim must be 1, 2 or 3")
 
     verts = list(solutions)
     sol = set(verts)
@@ -61,7 +63,7 @@ def build_complex(
             if y in sol and x < y:
                 complex_.edges.append((x, y))
 
-    if max_dim < 3:
+    if max_dim < 2:
         return complex_
 
     for x in verts:
@@ -78,6 +80,10 @@ def build_complex(
                 yij = yi ^ (1 << j)
                 if yj in sol and yij in sol:
                     complex_.faces.append((x, i, j))
+    complex_.built_dim = 2
+
+    if max_dim < 3:
+        return complex_
 
     for x in verts:
         for i in range(n):

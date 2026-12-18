@@ -66,7 +66,7 @@ In this picture, topological complexity is a **transient regime on the way to ha
 | Uniform streams | seeds $1000$–$1011$ (12 families) |
 | Planted streams | seeds $1012$–$1023$ (12 families) |
 | $\alpha$-grid | $\{1.00, 1.25\} \cup \{1.5, 1.6, \ldots, 3.5\} \cup \{3.75, 4.00, \ldots, 5.00\}$ |
-| Cubical 3-skeleton | computed when $\|S\| \le 2500$; otherwise 1-skeleton only (`truncated`) |
+| Cubical 3-skeleton | computed when $\|S\| \le 2500$; above that the 2-skeleton is still built (`--above-cap-dim 2`, default), so cubical $\beta_1$ stays exact and only $\beta_2$ is unknown (`truncated`). The old behaviour (1-skeleton only) is `--above-cap-dim 1`; switching changed 10 rows at $\alpha = 1.0$ and no verdict |
 
 Additional logged quantities: skeleton $\beta_1$,  
 
@@ -78,15 +78,7 @@ and the girth of the 1-skeleton (length of a shortest cycle).
 
 Densities $\alpha < 1$ are omitted: $|S|$ is then several thousand, cubical $\beta_1$ is already observed to be $0$, and the cost of the 3-skeleton dominates.
 
-```bash
-python -m satlab.lifecycle \
-  --n 14 --k 3 \
-  --families 12 \
-  --kind uniform,planted \
-  --seed0 1000 \
-  --max-vertices-dim3 2500 \
-  --out results/path_c_n14.csv
-```
+(Full command in [Reproduce](#reproduce).)
 
 ---
 
@@ -103,10 +95,16 @@ Verdicts:
 
 | Verdict | Definition |
 |---------|------------|
-| **success** | onset occurs, $\beta_1$ dies, $\beta_1$-peak lies at or before $\beta_0$-peak, and cubical $\beta_1 = \beta_2 = 0$ on $\alpha \in [3.5, 4.5]$ |
+| **success** | $\alpha_{\mathrm{onset}} < \alpha_{\mathrm{death}} \le \alpha_{\beta_0\text{-peak}}$ (README §2.2), and neither cubical $\beta_1$ nor $\beta_2$ rises in $[3.5, 4.5]$ above its maximum before $3.5$ |
 | **no_signal** | cubical $\beta_1$ never exceeds $0$ (does not refute the hypothesis) |
-| **fail_hard_peak** | $\beta_1$ (or $\beta_2$) peaks inside the hard window $[3.5, 4.5]$ |
-| **fail_beta1_persists** | $\beta_1$ never returns to $0$ |
+| **fail_order** | $\beta_1$ is born and dies, but dies after the $\beta_0$ peak (or not after onset) |
+| **fail_hard_peak** | $\beta_1$ (or $\beta_2$) rises inside the hard window $[3.5, 4.5]$ above its earlier maximum |
+| **fail_beta1_persists** | $\beta_1$ never returns to $0$ on a stream that stays satisfiable |
+| **partial_dies_at_unsat** | $\beta_1$ only disappears because $S$ becomes empty |
+
+Definitions: $\alpha_{\mathrm{death}}$ is the first grid $\alpha$ after the **last** positive cubical $\beta_1$; $\alpha_{\beta_0\text{-peak}}$ is the **first** $\alpha$ at which $\beta_0$ attains its maximum (strict tie-break).
+
+**Criterion change (2026-12).** The code used to test $\alpha_{\beta_1\text{-peak}} \le \alpha_{\beta_0\text{-peak}}$, which is weaker than the README rule $\alpha_{\mathrm{death}} \le \alpha_{\beta_0\text{-peak}}$. The code now implements the README rule. Because $\beta_0$ often plateaus at its maximum, the choice of peak among ties matters; we use the first maximum and also report the count obtained with the last maximum (`verdict_if_last_beta0_peak`).
 
 A vanishing $\beta_2$ does not refute the hypothesis; the claim concerns the life cycle of $\beta_1$.
 
@@ -119,17 +117,20 @@ Artefacts: `results/path_c_n14.csv`, `results/path_c_n14.summary.json`.
 
 ### 5.1 Aggregate verdicts
 
-| Verdict | Count |
-|---------|------:|
-| success | 17 |
-| no_signal | 7 |
-| fail_hard_peak | 0 |
-| fail_beta1_persists | 0 |
+| Verdict | Count (first β₀ peak) | Count (last β₀ peak) |
+|---------|------:|------:|
+| success | 14 | 16 |
+| fail_order | 3 | 1 |
+| no_signal | 7 | 7 |
+| fail_hard_peak | 0 | 0 |
+| fail_beta1_persists | 0 | 0 |
 
-- Uniform: 8 success, 4 no_signal  
-- Planted: 9 success, 3 no_signal  
+- Uniform: 7 success, 1 fail_order (seed 1001), 4 no_signal  
+- Planted: 7 success, 2 fail_order (seeds 1018, 1023), 3 no_signal  
 
-Every family that grew a cubical hole matched the success order. Both failure classes are empty.
+The earlier snapshot reported 17 success. Those counts came from the weaker peak-order test (see §4). Under the README rule, 1001 fails with either tie-break, and 1018 and 1023 fail only with the first-peak tie-break.
+
+**Null model.** Size-matched random subsets (same $|S(\alpha)|$, nested, 4 per family) obtain 51 success / 45 fail_order (53 %) at $n = 14$. The verdict alone does **not** separate real streams from random sets at this size. See [results-report.md](results-report.md) for $n = 12 \dots 22$: the separation appears from $n = 16$ on, and the clearest separating statistic is cubical $\beta_1 > 0$ at $\alpha \ge 2$ (real 50 % vs null 0 % at $n = 14$).
 
 ### 5.2 Mean curves
 
@@ -154,6 +155,8 @@ A rare planted $\beta_2$ flicker appears at $\alpha = 1.0$–$1.5$ (mean $0.08$�
 | $3.2$ | $\beta_1$ dies |
 | $4.25$ | unsatisfiable |
 
+This stream is a **fail_order** under the README rule: $\beta_0$ first reaches its maximum before $\alpha = 3.2$, so the hole dies *after* the clustering peak, not before it.
+
 ### 5.4 Cycle geometry
 
 At low $\alpha$, $\mathrm{fill\_gap}$ is in the thousands: 2-faces kill most 1-skeleton cycles. Residual cubical $\beta_1$ is therefore not a 1-skeleton artefact.  
@@ -172,23 +175,31 @@ In the present snapshot the finer invariant ($\beta_1$) becomes active **before*
 
 ## 7. Limits
 
-- $n = 14$ only  
-- no explicit homology generators beyond girth and fill-gap  
-- no 2-SAT lifecycle comparison in this note  
-- no claim that the same pattern persists at large $n$
+- this note's walk-through and curves are for $n = 14$, 24 streams; the $n = 12 \dots 22$, 200-stream scaling runs are in [results-report.md](results-report.md)
+- at $n = 12$–$14$ the verdict does not separate real streams from the size-matched null
+- no 2-SAT lifecycle comparison in this note
+- finite-$n$ measurements only: no claim about $n \to \infty$, worst-case complexity, or P vs NP
 
 ## Reproduce
 
 ```bash
-python -m unittest discover -s tests -v
+cd python_ref
+python3 -m unittest discover -s tests -v
 
-python -m satlab.lifecycle \
+python3 -m satlab.lifecycle \
   --n 14 --k 3 \
   --families 12 \
   --kind uniform,planted \
   --seed0 1000 \
   --max-vertices-dim3 2500 \
-  --out results/path_c_n14.csv
+  --null-reps 4 \
+  --out ../results/path_c_n14.csv
 ```
 
-Expected aggregate: 17 `success`, 7 `no_signal`, 0 hard-window failures.
+Expected: 14 `success`, 3 `fail_order`, 7 `no_signal` (lenient tie-break: 16 / 1 / 7). The Rust engine reproduces every row and null row exactly (timing columns excluded):
+
+```bash
+cargo run --release --bin tlab -- lifecycle --n 14 --families 12 --null-reps 4 --out results/rust/path_c_n14.csv
+cargo run --release --bin tlab -- crossval --python results/path_c_n14.csv --rust results/rust/path_c_n14.csv \
+  --python-null results/path_c_n14.null.csv --rust-null results/rust/path_c_n14.null.csv
+```

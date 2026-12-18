@@ -76,7 +76,17 @@ def analyze_formula(
     *,
     max_vertices_for_dim3: int = DEFAULT_MAX_VERTICES_FOR_DIM3,
     compute_girth: bool = False,
+    above_cap_dim: int = 2,
 ) -> Analysis:
+    """Analyse one formula.
+
+    0 < |S| <= max_vertices_for_dim3: 3-skeleton (exact β₀, β₁, β₂).
+    Above the cap the complex is built up to ``above_cap_dim``:
+    2 (default) keeps cubical β₁ exact and drops only β₂ (``truncated``);
+    1 reproduces the legacy 1-skeleton-only truncation (cubical β₁ unknown).
+    """
+    if above_cap_dim not in (1, 2):
+        raise ValueError("above_cap_dim must be 1 or 2")
     t0 = time.perf_counter()
 
     t = time.perf_counter()
@@ -91,7 +101,7 @@ def analyze_formula(
         max_dim = 3
     else:
         truncated = True
-        max_dim = 1
+        max_dim = above_cap_dim
 
     t = time.perf_counter()
     complex_ = build_complex(formula.n, solutions, max_dim=max_dim)
@@ -103,7 +113,7 @@ def analyze_formula(
     girth = skeleton_girth(complex_) if compute_girth else None
     homology_ms = (time.perf_counter() - t) * 1000.0
 
-    cubical_beta1 = betti.beta1 if complex_.built_dim >= 3 else None
+    cubical_beta1 = betti.beta1 if complex_.built_dim >= 2 else None
     fill_gap = (
         skeleton.beta1 - cubical_beta1 if cubical_beta1 is not None else None
     )
@@ -144,6 +154,6 @@ def analyze_formula(
 
 
 def _compute_betti(complex_: CubicalComplex) -> BettiNumbers:
-    if complex_.built_dim >= 3:
+    if complex_.built_dim >= 2:
         return betti_cubical(complex_)
     return betti_1skeleton(complex_)

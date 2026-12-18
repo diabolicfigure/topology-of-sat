@@ -1,0 +1,10 @@
+[package]
+name = "tlab-homology"
+description = "GF(2) sparse reduction, cubical Betti numbers, elementary collapses and persistent homology of clause-stream filtrations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tlab-core.workspace = true
+serde.workspace = true

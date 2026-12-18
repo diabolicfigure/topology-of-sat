@@ -112,15 +112,18 @@ def betti_1skeleton(complex_: CubicalComplex) -> BettiNumbers:
 
 
 def betti_cubical(complex_: CubicalComplex) -> BettiNumbers:
-    """Exact cubical β₀, β₁, β₂ over GF(2) using the 3-skeleton.
+    """Exact cubical Betti numbers over GF(2).
 
-    H₂ depends on ∂₂ and ∂₃ only, so 3-cubes are enough for exact β₂
-    of the full induced cubical complex.
+    2-skeleton: exact β₀, β₁ (β₂ is None).
+    3-skeleton: exact β₀, β₁, β₂. H₂ depends on ∂₂ and ∂₃ only, so 3-cubes
+    are enough for exact β₂ of the full induced cubical complex.
     """
-    if complex_.built_dim < 3:
-        raise ValueError("cubical β₂ needs the 3-skeleton (max_dim=3)")
+    if complex_.built_dim < 2:
+        raise ValueError("cubical β₁ needs the 2-skeleton (max_dim>=2)")
+    has_dim3 = complex_.built_dim >= 3
     if not complex_.vertices:
-        return BettiNumbers(0, 0, 0, 0, 0, 0)
+        zero3 = 0 if has_dim3 else None
+        return BettiNumbers(0, 0, zero3, 0, 0, zero3)
 
     skeleton = betti_1skeleton(complex_)
     edge_index = {_edge_key(u, v): idx for idx, (u, v) in enumerate(complex_.edges)}
@@ -131,12 +134,12 @@ def betti_cubical(complex_: CubicalComplex) -> BettiNumbers:
         _cube_boundary_rows(base, i, j, k, face_index) for base, i, j, k in complex_.cubes
     ]
     rank_d2 = gf2_column_rank(d2_cols)
-    rank_d3 = gf2_column_rank(d3_cols)
+    rank_d3 = gf2_column_rank(d3_cols) if has_dim3 else None
 
     v, e, f = complex_.n_vertices, complex_.n_edges, complex_.n_faces
     beta0 = skeleton.beta0
     beta1 = e - v + beta0 - rank_d2
-    beta2 = f - rank_d2 - rank_d3
-    if beta1 < 0 or beta2 < 0:
+    beta2 = (f - rank_d2 - rank_d3) if rank_d3 is not None else None
+    if beta1 < 0 or (beta2 is not None and beta2 < 0):
         raise RuntimeError(f"negative Betti numbers: β₁={beta1} β₂={beta2}")
     return BettiNumbers(beta0, beta1, beta2, skeleton.rank_d1, rank_d2, rank_d3)
