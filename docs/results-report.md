@@ -48,7 +48,7 @@ mean of the last grid α with β1 > 0 (0.75 if β1 is never positive).
 ## 4. Algorithm effort vs topology (OGP proxies, WalkSAT, SP)
 
 Spearman correlations over satisfiable (family, α) rows with α ≥ 2 or α in the window;
-`flips` = log(1 + median WalkSAT flips over 8 tries), `overlap_gap` = widest empty run
+`flips` = log(1 + median WalkSAT flips over 5 tries, ≤ 100 000 flips each), `overlap_gap` = widest empty run
 in the pairwise-overlap histogram, `frozen` = fraction of variables constant on S,
 `sp_nontrivial` = survey propagation converged to non-trivial surveys. The last row is a
 partial Spearman correlation of β0 and effort controlling for log|S|.
